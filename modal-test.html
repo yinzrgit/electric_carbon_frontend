@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模态框测试</title>
+    <link href="css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="card">
+            <div class="card-header">
+                <h4>模态框功能测试</h4>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-primary" onclick="testUploadModal()">
+                        <i class="fas fa-upload me-2"></i>测试上传模态框
+                    </button>
+                    <button class="btn btn-success" onclick="testCategoryModal()">
+                        <i class="fas fa-folder-plus me-2"></i>测试分类模态框
+                    </button>
+                    <button class="btn btn-info" onclick="testBasicModal()">
+                        <i class="fas fa-test me-2"></i>测试基础模态框
+                    </button>
+                </div>
+                
+                <div class="mt-3">
+                    <div id="logs" class="bg-light p-3" style="height: 200px; overflow-y: scroll;">
+                        <small class="text-muted">等待测试...</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 测试用基础模态框 -->
+    <div class="modal fade" id="testModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">测试模态框</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>这是一个基础的Bootstrap模态框测试。</p>
+                    <p>如果你能看到这个内容，说明模态框功能正常。</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 上传模态框 -->
+    <div class="modal fade" id="uploadModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="fas fa-upload me-2"></i>上传文档</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>上传模态框内容</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 分类模态框 -->
+    <div class="modal fade" id="categoryModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title"><i class="fas fa-folder-plus me-2"></i>新建分类</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>分类模态框内容</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script>
+        function log(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            const logDiv = document.getElementById('logs');
+            logDiv.innerHTML += `<div><small>[${timestamp}] ${message}</small></div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function testBasicModal() {
+            log('测试基础模态框...');
+            try {
+                const modal = new bootstrap.Modal(document.getElementById('testModal'));
+                modal.show();
+                log('✅ 基础模态框显示成功');
+            } catch (error) {
+                log('❌ 基础模态框显示失败: ' + error.message);
+            }
+        }
+
+        function testUploadModal() {
+            log('测试上传模态框...');
+            try {
+                const modalElement = document.getElementById('uploadModal');
+                const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+                modal.show();
+                log('✅ 上传模态框显示成功');
+            } catch (error) {
+                log('❌ 上传模态框显示失败: ' + error.message);
+            }
+        }
+
+        function testCategoryModal() {
+            log('测试分类模态框...');
+            try {
+                const modalElement = document.getElementById('categoryModal');
+                const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+                modal.show();
+                log('✅ 分类模态框显示成功');
+            } catch (error) {
+                log('❌ 分类模态框显示失败: ' + error.message);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            log('页面加载完成');
+            if (typeof bootstrap !== 'undefined') {
+                log('✅ Bootstrap已加载');
+            } else {
+                log('❌ Bootstrap未加载');
+            }
+        });
+    </script>
+</body>
+</html>

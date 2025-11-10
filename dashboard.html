@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电碳系统 - 主界面</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <h1>电碳系统</h1>
+            <div class="user-info">
+                <span id="username-display"></span>
+                <button onclick="logout()" class="logout-btn">退出登录</button>
+            </div>
+        </div>
+    </header>
+    
+    <main class="main">
+        <div class="container">
+            <div class="module-grid">
+                <div class="module-card" onclick="openKnowledgeModule()">
+                    <div class="module-icon">💬</div>
+                    <h3>电碳智能问答</h3>
+                    <p>提供电力碳排放相关的专业知识问答服务</p>
+                </div>
+                
+                <div class="module-card" onclick="openDocumentsModule()">
+                    <div class="module-icon">📚</div>
+                    <h3>电碳知识库</h3>
+                    <p>文档管理系统，支持文件上传、下载、预览、分类标签整理和管理</p>
+                </div>
+                
+                <div class="module-card" onclick="openCarbonToolsModule()">
+                    <div class="module-icon">🔧</div>
+                    <h3>电碳工具</h3>
+                    <p>电力碳排放因子计算和知识图谱可视化工具集合</p>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <script src="js/dashboard.js"></script>
+</body>
+</html>

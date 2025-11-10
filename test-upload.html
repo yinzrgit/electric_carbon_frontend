@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>功能验证 - 电碳知识库</title>
+    <link href="css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- 左侧操作栏 -->
+            <div class="col-md-3 bg-light vh-100 p-3">
+                <h5 class="mb-4"><i class="fas fa-cog me-2"></i>功能测试</h5>
+                
+                <div class="d-grid gap-2">
+                    <button class="btn btn-primary" onclick="showUploadModal()">
+                        <i class="fas fa-upload me-2"></i>上传文档
+                    </button>
+                    <button class="btn btn-success" onclick="showCategoryModal()">
+                        <i class="fas fa-folder-plus me-2"></i>新建分类
+                    </button>
+                    <button class="btn btn-info" onclick="refreshData()">
+                        <i class="fas fa-refresh me-2"></i>刷新数据
+                    </button>
+                </div>
+                
+                <hr>
+                
+                <div class="small">
+                    <h6>统计信息</h6>
+                    <div>文档总数: <span id="totalDocs" class="badge bg-primary">0</span></div>
+                    <div>分类总数: <span id="totalCategories" class="badge bg-success">0</span></div>
+                    <div>存储大小: <span id="totalSize" class="badge bg-info">0 B</span></div>
+                </div>
+            </div>
+            
+            <!-- 右侧内容区 -->
+            <div class="col-md-9 p-3">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-file-alt me-2"></i>文档列表</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="documentsContainer">
+                            <!-- 文档列表 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 上传文档模态框 -->
+    <div class="modal fade" id="uploadModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="fas fa-upload me-2"></i>上传文档</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="uploadForm" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="fileInput" class="form-label">选择文件</label>
+                            <input type="file" class="form-control" id="fileInput" name="file" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="titleInput" class="form-label">文档标题</label>
+                            <input type="text" class="form-control" id="titleInput" name="title" placeholder="输入文档标题">
+                        </div>
+                        <div class="mb-3">
+                            <label for="descriptionInput" class="form-label">描述</label>
+                            <textarea class="form-control" id="descriptionInput" name="description" rows="3" placeholder="输入文档描述"></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="categorySelect" class="form-label">分类</label>
+                                    <select class="form-select" id="categorySelect" name="category_id" required>
+                                        <option value="">请选择分类</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="tagsInput" class="form-label">标签</label>
+                                    <input type="text" class="form-control" id="tagsInput" name="tags" placeholder="用逗号分隔">
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="uploadDocument()">
+                        <i class="fas fa-upload me-1"></i>上传文档
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新建分类模态框 -->
+    <div class="modal fade" id="categoryModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title"><i class="fas fa-folder-plus me-2"></i>新建分类</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="categoryForm">
+                        <div class="mb-3">
+                            <label for="categoryNameInput" class="form-label">分类名称</label>
+                            <input type="text" class="form-control" id="categoryNameInput" name="name" placeholder="输入分类名称" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="categoryDescInput" class="form-label">描述</label>
+                            <textarea class="form-control" id="categoryDescInput" name="description" rows="3" placeholder="输入分类描述"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-success" onclick="createCategory()">
+                        <i class="fas fa-plus me-1"></i>创建分类
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script src="js/documents-debug.js"></script>
+</body>
+</html>

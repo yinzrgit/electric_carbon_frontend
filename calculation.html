@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电碳系统 - 碳排放因子计算</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <h1>电力碳排放因子计算</h1>
+            <div class="header-actions">
+                <button onclick="backToDashboard()" class="back-btn">返回主页</button>
+                <button onclick="logout()" class="logout-btn">退出登录</button>
+            </div>
+        </div>
+    </header>
+    
+    <main class="main">
+        <div class="container">
+            <div class="calculation-tabs">
+                <button class="tab-btn active" onclick="showTab('coal-transport')">电煤调运量</button>
+                <button class="tab-btn" onclick="showTab('transport-emission')">运输排放</button>
+                <button class="tab-btn" onclick="showTab('combustion-emission')">燃烧排放</button>
+                <button class="tab-btn" onclick="showTab('ash-handling')">灰渣处理</button>
+                <button class="tab-btn" onclick="showTab('total-calculation')">总量计算</button>
+            </div>
+            
+            <!-- 电煤调运量计算 -->
+            <div id="coal-transport" class="tab-content active">
+                <div class="calculation-card">
+                    <h3>火电厂单位发电量的电煤调运量计算</h3>
+                    <p class="formula">公式：电煤调运量 = 发电厂标准煤耗 / 原煤转为等质量标煤的转换系数</p>
+                    
+                    <form id="coalTransportForm">
+                        <div class="form-group">
+                            <label for="standardCoalConsumption">发电厂标准煤耗 (kg/kWh)</label>
+                            <input type="number" id="standardCoalConsumption" step="0.001" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="conversionFactor">原煤转为等质量标煤的转换系数</label>
+                            <input type="number" id="conversionFactor" step="0.001" value="0.99" required>
+                        </div>
+                        
+                        <button type="submit" class="calculate-btn">计算</button>
+                    </form>
+                    
+                    <div id="coalTransportResult" class="result-section"></div>
+                </div>
+            </div>
+            
+            <!-- 运输排放计算 -->
+            <div id="transport-emission" class="tab-content">
+                <div class="calculation-card">
+                    <h3>运输环节碳排放计算</h3>
+                    <p class="formula">包括铁路、公路、水路三种运输方式的碳排放量计算</p>
+                    
+                    <form id="transportEmissionForm">
+                        <div class="form-group">
+                            <label for="coalTransportAmount">电煤运输量 (t)</label>
+                            <input type="number" id="coalTransportAmount" step="0.01" required>
+                        </div>
+                        
+                        <h4>铁路运输参数</h4>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="railwayRatio">铁路运输所占比例 (%)</label>
+                                <input type="number" id="railwayRatio" step="0.1" min="0" max="100">
+                            </div>
+                            <div class="form-group">
+                                <label for="dieselRatio">内燃机车所占比重 (%)</label>
+                                <input type="number" id="dieselRatio" step="0.1" min="0" max="100">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="railwayDistance">铁路运输距离 (km)</label>
+                                <input type="number" id="railwayDistance" step="0.1" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label for="railwayFuelConsumption">铁路单位距离平均油耗 (L/km·t)</label>
+                                <input type="number" id="railwayFuelConsumption" step="0.001" min="0">
+                            </div>
+                        </div>
+                        
+                        <h4>公路运输参数</h4>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="highwayRatio">公路运输所占比例 (%)</label>
+                                <input type="number" id="highwayRatio" step="0.1" min="0" max="100">
+                            </div>
+                            <div class="form-group">
+                                <label for="highwayDistance">公路运输距离 (km)</label>
+                                <input type="number" id="highwayDistance" step="0.1" min="0">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="highwayFuelConsumption">公路单位距离平均油耗 (L/km·t)</label>
+                            <input type="number" id="highwayFuelConsumption" step="0.001" min="0">
+                        </div>
+                        
+                        <h4>水路运输参数</h4>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="waterwayRatio">水路运输所占比例 (%)</label>
+                                <input type="number" id="waterwayRatio" step="0.1" min="0" max="100">
+                            </div>
+                            <div class="form-group">
+                                <label for="waterwayDistance">水路运输距离 (km)</label>
+                                <input type="number" id="waterwayDistance" step="0.1" min="0">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="waterwayFuelConsumption">水路单位距离平均油耗 (L/km·t)</label>
+                            <input type="number" id="waterwayFuelConsumption" step="0.001" min="0">
+                        </div>
+                        
+                        <h4>共同参数</h4>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fuelHeatingValue">单位燃油燃烧值 (MJ/kg)</label>
+                                <input type="number" id="fuelHeatingValue" step="0.1" value="43.0" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="co2Factor">二氧化碳排放因子 (kg CO2/GJ)</label>
+                                <input type="number" id="co2Factor" step="0.1" value="74.1" required>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="calculate-btn">计算运输排放</button>
+                    </form>
+                    
+                    <div id="transportEmissionResult" class="result-section"></div>
+                </div>
+            </div>
+            
+            <!-- 燃烧排放计算 -->
+            <div id="combustion-emission" class="tab-content">
+                <div class="calculation-card">
+                    <h3>燃烧发电碳排放计算</h3>
+                    <p class="formula">公式：CO₂排放量 = 3.668 × 燃煤量 × (1 - 热损失率/100) × (碳含量/100) × 氧化率</p>
+                    
+                    <form id="combustionEmissionForm">
+                        <div class="form-group">
+                            <label for="coalConsumption">锅炉额定负荷时的燃煤量 (t)</label>
+                            <input type="number" id="coalConsumption" step="0.01" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="coalType">煤种类型</label>
+                            <select id="coalType">
+                                <option value="烟煤">烟煤 (热损失率1%)</option>
+                                <option value="褐煤">褐煤 (热损失率1%)</option>
+                                <option value="贫煤">贫煤 (热损失率1.5%)</option>
+                                <option value="无烟煤">无烟煤 (热损失率2.5%)</option>
+                                <option value="劣质无烟煤">劣质无烟煤 (热损失率4%)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="customHeatLoss">自定义热损失率 (%) - 可选</label>
+                            <input type="number" id="customHeatLoss" step="0.1" min="0" max="100">
+                            <small>如果填写此项，将忽略煤种默认值</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="carbonContent">燃料煤收到基碳含量 (%)</label>
+                            <input type="number" id="carbonContent" step="0.01" min="0" max="100" required>
+                        </div>
+                        
+                        <button type="submit" class="calculate-btn">计算燃烧排放</button>
+                    </form>
+                    
+                    <div id="combustionEmissionResult" class="result-section"></div>
+                </div>
+            </div>
+            
+            <!-- 灰渣处理计算 -->
+            <div id="ash-handling" class="tab-content">
+                <div class="calculation-card">
+                    <h3>灰渣处理碳排放计算</h3>
+                    <p class="formula">包括粉煤灰排放量、炉渣排放量和灰渣运输碳排放量的计算</p>
+                    
+                    <form id="ashHandlingForm">
+                        <h4>基本参数</h4>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="hourlyCoalConsumption">锅炉每小时原煤燃烧量 (t/h)</label>
+                                <input type="number" id="hourlyCoalConsumption" step="0.01" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="ashContent">燃料收到基灰分 (%)</label>
+                                <input type="number" id="ashContent" step="0.01" min="0" max="100" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="coalTypeAsh">煤种类型</label>
+                                <select id="coalTypeAsh">
+                                    <option value="烟煤">烟煤 (热损失率1%)</option>
+                                    <option value="褐煤">褐煤 (热损失率1%)</option>
+                                    <option value="贫煤">贫煤 (热损失率1.5%)</option>
+                                    <option value="无烟煤">无烟煤 (热损失率2.5%)</option>
+                                    <option value="劣质无烟煤">劣质无烟煤 (热损失率4%)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="customHeatLossAsh">自定义热损失率 (%) - 可选</label>
+                                <input type="number" id="customHeatLossAsh" step="0.1" min="0" max="100">
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="coalHeatingValue">燃煤收到基低位发热量 (kJ/kg)</label>
+                                <input type="number" id="coalHeatingValue" step="1" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="caSRatio">循环流化床锅炉钙硫比</label>
+                                <input type="number" id="caSRatio" step="0.1" value="0" required>
+                                <small>煤粉锅炉填0</small>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="sulfurContent">燃料煤收到基含硫量 (%)</label>
+                                <input type="number" id="sulfurContent" step="0.01" min="0" max="100" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="dustRemovalEfficiency">除尘器运行效率 (%)</label>
+                                <input type="number" id="dustRemovalEfficiency" step="0.1" value="98.7" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="flyAshRatio">粉煤灰在整个灰渣中的占比 (%)</label>
+                                <input type="number" id="flyAshRatio" step="1" value="80" min="0" max="100" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="slagRatio">炉渣占灰渣总量的质量份额 (%)</label>
+                                <input type="number" id="slagRatio" step="1" value="20" min="0" max="100" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="annualOperatingHours">锅炉年运行时间 (h)</label>
+                            <input type="number" id="annualOperatingHours" step="1" required>
+                        </div>
+                        
+                        <h4>运输参数</h4>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="truckCapacity">运输汽车额定荷载 (t)</label>
+                                <input type="number" id="truckCapacity" step="1" value="25" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="fuelConsumptionPer100km">汽车燃油百公里油耗 (L)</label>
+                                <input type="number" id="fuelConsumptionPer100km" step="1" value="30" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="transportDistance">电厂到灰厂的运输距离 (km)</label>
+                                <input type="number" id="transportDistance" step="0.1" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="fuelHeatingValueAsh">油料燃烧平均产热值 (MJ/kg)</label>
+                                <input type="number" id="fuelHeatingValueAsh" step="0.1" value="43.0" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="co2EmissionFactorAsh">二氧化碳排放因子 (kg CO2/GJ)</label>
+                            <input type="number" id="co2EmissionFactorAsh" step="0.1" value="74.1" required>
+                        </div>
+                        
+                        <button type="submit" class="calculate-btn">计算灰渣处理排放</button>
+                    </form>
+                    
+                    <div id="ashHandlingResult" class="result-section"></div>
+                </div>
+            </div>
+            
+            <!-- 总量计算 -->
+            <div id="total-calculation" class="tab-content">
+                <div class="calculation-card">
+                    <h3>消费环节总碳排放量计算</h3>
+                    <p class="formula">总碳排放量 = 燃烧产生的CO₂排放 + 灰渣运输的碳排放量</p>
+                    
+                    <form id="totalCalculationForm">
+                        <div class="form-group">
+                            <label for="combustionCo2">燃烧产生的二氧化碳排放 (t CO₂)</label>
+                            <input type="number" id="combustionCo2" step="0.01" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="ashTransportCo2">灰渣运输的碳排放量 (t CO₂)</label>
+                            <input type="number" id="ashTransportCo2" step="0.01" required>
+                        </div>
+                        
+                        <button type="submit" class="calculate-btn">计算总排放量</button>
+                    </form>
+                    
+                    <div id="totalCalculationResult" class="result-section"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <script src="js/calculation.js"></script>
+</body>
+</html>

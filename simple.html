@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电碳知识库 - 简化版</title>
+    <link href="css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="#">
+                <i class="fas fa-leaf text-success me-2"></i>
+                电碳系统
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="nav-link">电碳知识库</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- 侧边操作栏 -->
+            <div class="col-md-3 col-lg-2 bg-light p-3">
+                <h5 class="fw-bold mb-3"><i class="fas fa-cog me-2"></i>操作面板</h5>
+                
+                <!-- 统计信息 -->
+                <div class="card mb-3">
+                    <div class="card-body p-3">
+                        <h6 class="card-title">统计信息</h6>
+                        <div class="small">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>文档总数</span>
+                                <span class="badge bg-primary" id="totalDocs">0</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>分类数</span>
+                                <span class="badge bg-info" id="totalCategories">0</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>存储空间</span>
+                                <span class="badge bg-success" id="totalSize">0 MB</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 操作按钮 -->
+                <div class="d-grid gap-2 mb-3">
+                    <button class="btn btn-primary">
+                        <i class="fas fa-upload me-2"></i>上传文档
+                    </button>
+                    <button class="btn btn-outline-primary">
+                        <i class="fas fa-plus me-2"></i>新建分类
+                    </button>
+                </div>
+            </div>
+
+            <!-- 主内容区域 -->
+            <div class="col-md-9 col-lg-10">
+                <div class="p-3">
+                    <!-- 页面标题 -->
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h2 class="fw-bold mb-1">电碳知识库</h2>
+                            <p class="text-muted mb-0">管理电碳相关的文档、数据和知识资源</p>
+                        </div>
+                    </div>
+
+                    <!-- 状态显示 -->
+                    <div class="alert alert-info" id="statusAlert">
+                        正在加载数据...
+                    </div>
+
+                    <!-- 文档列表 -->
+                    <div class="card">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">文档列表</h5>
+                            <div>
+                                <small class="text-muted me-3">共 <span id="documentCount">0</span> 个文档</small>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            <div id="documentsContainer">
+                                <!-- 文档列表将在这里动态生成 -->
+                                <div class="text-center py-5">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">加载中...</span>
+                                    </div>
+                                    <p class="mt-2 text-muted">正在加载文档列表...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JavaScript -->
+    <script src="js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        const API_BASE_URL = 'http://localhost:5000/api';
+        
+        // 设置临时token
+        if (!localStorage.getItem('token')) {
+            localStorage.setItem('token', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6ZmFsc2UsImlhdCI6MTc2MDQ0NzA4NiwianRpIjoiOTZjZDMyNTktYjcyOC00ZDZiLWE2OTItNmRkN2U0NDhiOTM0IiwidHlwZSI6ImFjY2VzcyIsInN1YiI6ImFkbWluIiwibmJmIjoxNzYwNDQ3MDg2LCJjc3JmIjoiOTIwNDM2OWUtYjBmZC00YWU0LThkMjMtN2Q2Y2M1MTJhZmQ3IiwiZXhwIjoxNzYwNTMzNDg2fQ.josE36PrS-pQyP5LB96TjhbhiTcUruzPT4m4KZ1RlGU');
+        }
+        
+        function updateStatus(message, type = 'info') {
+            const alert = document.getElementById('statusAlert');
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        async function loadData() {
+            try {
+                updateStatus('正在连接服务器...', 'info');
+                
+                // 先测试基本连接
+                console.log('测试服务器连接...');
+                const testResponse = await fetch(`${API_BASE_URL.replace('/api', '')}/`);
+                console.log('服务器连接状态:', testResponse.status);
+                
+                updateStatus('正在加载统计信息...', 'info');
+                
+                // 加载统计信息
+                console.log('请求统计信息...');
+                const statsResponse = await fetch(`${API_BASE_URL}/documents/stats`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                console.log('统计响应状态:', statsResponse.status);
+                console.log('统计响应头:', Object.fromEntries(statsResponse.headers.entries()));
+                
+                if (!statsResponse.ok) {
+                    const errorText = await statsResponse.text();
+                    console.error('统计API错误响应:', errorText);
+                    throw new Error(`统计API返回错误: ${statsResponse.status} - ${errorText}`);
+                }
+                
+                const statsResult = await statsResponse.json();
+                console.log('统计数据:', statsResult);
+                
+                if (statsResult.success) {
+                    const stats = statsResult.result;
+                    document.getElementById('totalDocs').textContent = stats.total_documents;
+                    document.getElementById('totalCategories').textContent = stats.total_categories;
+                    document.getElementById('totalSize').textContent = formatFileSize(stats.total_size);
+                } else {
+                    throw new Error('统计API返回失败状态: ' + (statsResult.message || '未知错误'));
+                }
+                
+                updateStatus('正在加载文档列表...', 'info');
+                
+                // 加载文档列表
+                console.log('请求文档列表...');
+                const documentsResponse = await fetch(`${API_BASE_URL}/documents?page=1&per_page=10`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                console.log('文档响应状态:', documentsResponse.status);
+                console.log('文档响应头:', Object.fromEntries(documentsResponse.headers.entries()));
+                
+                if (!documentsResponse.ok) {
+                    const errorText = await documentsResponse.text();
+                    console.error('文档API错误响应:', errorText);
+                    throw new Error(`文档API返回错误: ${documentsResponse.status} - ${errorText}`);
+                }
+                
+                const documentsResult = await documentsResponse.json();
+                console.log('文档数据:', documentsResult);
+                
+                if (documentsResult.success) {
+                    const documents = documentsResult.result.documents;
+                    document.getElementById('documentCount').textContent = documents.length;
+                    
+                    // 渲染文档列表
+                    const container = document.getElementById('documentsContainer');
+                    if (documents.length === 0) {
+                        container.innerHTML = `
+                            <div class="text-center py-5">
+                                <i class="fas fa-folder-open fa-4x text-muted mb-3"></i>
+                                <h4 class="text-muted mb-2">暂无文档</h4>
+                                <p class="text-muted">开始上传您的第一个文档吧！</p>
+                                <button class="btn btn-primary" onclick="testUpload()">测试上传功能</button>
+                            </div>
+                        `;
+                    } else {
+                        container.innerHTML = `
+                            <div class="list-group list-group-flush">
+                                ${documents.map(doc => `
+                                    <div class="list-group-item border-0 py-3">
+                                        <div class="row align-items-center">
+                                            <div class="col-md-6">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="flex-shrink-0 me-3">
+                                                        <i class="fas fa-file fa-2x text-primary"></i>
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <h6 class="mb-1 fw-bold">${doc.title || doc.original_filename}</h6>
+                                                        <small class="text-muted">${doc.original_filename}</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <span class="badge bg-light text-dark border">
+                                                    <i class="fas fa-folder me-1"></i>分类
+                                                </span>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="text-end">
+                                                    <small class="text-muted d-block">${formatFileSize(doc.file_size || 0)}</small>
+                                                    <div class="btn-group btn-group-sm" role="group">
+                                                        <button class="btn btn-outline-primary" title="查看" onclick="viewDoc('${doc.id}')">
+                                                            <i class="fas fa-eye"></i>
+                                                        </button>
+                                                        <button class="btn btn-outline-success" title="下载" onclick="downloadDoc('${doc.id}')">
+                                                            <i class="fas fa-download"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `;
+                    }
+                } else {
+                    throw new Error('文档API返回失败状态: ' + (documentsResult.message || '未知错误'));
+                }
+                
+                updateStatus('数据加载完成！', 'success');
+                
+            } catch (error) {
+                console.error('加载数据失败:', error);
+                updateStatus('加载失败: ' + error.message, 'danger');
+                
+                // 显示错误的具体信息
+                document.getElementById('documentsContainer').innerHTML = `
+                    <div class="text-center py-5">
+                        <i class="fas fa-exclamation-triangle fa-4x text-danger mb-3"></i>
+                        <h4 class="text-danger mb-2">加载失败</h4>
+                        <p class="text-muted">${error.message}</p>
+                        <button class="btn btn-primary" onclick="loadData()">重试</button>
+                        <button class="btn btn-secondary ms-2" onclick="showDebugInfo()">显示调试信息</button>
+                    </div>
+                `;
+            }
+        }
+        
+        function testUpload() {
+            alert('上传功能需要在完整版页面中使用');
+        }
+        
+        function viewDoc(docId) {
+            alert('查看文档: ' + docId);
+        }
+        
+        function downloadDoc(docId) {
+            window.open(`${API_BASE_URL}/documents/${docId}/download`, '_blank');
+        }
+        
+        function showDebugInfo() {
+            const debugInfo = `
+调试信息:
+- API地址: ${API_BASE_URL}
+- Token: ${localStorage.getItem('token') ? '已设置' : '未设置'}
+- 浏览器: ${navigator.userAgent}
+- 当前时间: ${new Date().toLocaleString()}
+            `;
+            alert(debugInfo);
+        }
+        
+        // 页面加载完成后开始加载数据
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('页面加载完成，开始加载数据...');
+            setTimeout(loadData, 500);
+        });
+    </script>
+</body>
+</html>

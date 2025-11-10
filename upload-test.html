@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>上传功能测试 - 电碳知识库</title>
+    <link href="css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0"><i class="fas fa-upload me-2"></i>上传功能测试</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <button class="btn btn-primary w-100 mb-3" onclick="testUpload()">
+                                    <i class="fas fa-cloud-upload me-2"></i>测试上传文档
+                                </button>
+                                <button class="btn btn-success w-100 mb-3" onclick="testCreateCategory()">
+                                    <i class="fas fa-folder-plus me-2"></i>测试创建分类
+                                </button>
+                                <button class="btn btn-info w-100 mb-3" onclick="checkAPI()">
+                                    <i class="fas fa-check me-2"></i>检查API连接
+                                </button>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">测试结果</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="testResults" class="small">
+                                            等待测试...
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API_BASE_URL = 'http://localhost:5000/api';
+        let token = null;
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const color = {
+                'info': 'text-info',
+                'success': 'text-success',
+                'error': 'text-danger',
+                'warning': 'text-warning'
+            }[type] || 'text-muted';
+            
+            const resultDiv = document.getElementById('testResults');
+            resultDiv.innerHTML += `<div class="${color}">[${timestamp}] ${message}</div>`;
+            resultDiv.scrollTop = resultDiv.scrollHeight;
+        }
+
+        async function getToken() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: 'admin',
+                        password: 'admin123'
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    token = data.token;
+                    log('✅ 认证成功', 'success');
+                    return true;
+                } else {
+                    log('❌ 认证失败: ' + data.message, 'error');
+                    return false;
+                }
+            } catch (error) {
+                log('❌ 认证请求失败: ' + error.message, 'error');
+                return false;
+            }
+        }
+
+        async function checkAPI() {
+            log('🔍 检查API连接...', 'info');
+            const success = await getToken();
+            if (success) {
+                log('🎉 API连接正常', 'success');
+            }
+        }
+
+        async function testCreateCategory() {
+            log('🧪 测试创建分类...', 'info');
+            
+            if (!token && !(await getToken())) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/documents/categories`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        name: '测试分类_' + Date.now(),
+                        description: '这是一个测试分类'
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    log('✅ 分类创建成功: ' + data.result.name, 'success');
+                } else {
+                    log('❌ 分类创建失败: ' + data.message, 'error');
+                }
+            } catch (error) {
+                log('❌ 分类创建请求失败: ' + error.message, 'error');
+            }
+        }
+
+        async function testUpload() {
+            log('🧪 测试文件上传...', 'info');
+            
+            if (!token && !(await getToken())) {
+                return;
+            }
+
+            // 创建一个测试文件
+            const testContent = '这是一个测试文档，用于验证上传功能\\n\\n测试时间: ' + new Date().toLocaleString();
+            const blob = new Blob([testContent], { type: 'text/plain' });
+            const file = new File([blob], `test_document_${Date.now()}.txt`, { type: 'text/plain' });
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('title', '测试文档');
+            formData.append('description', '这是通过测试页面上传的文档');
+            formData.append('category_id', '1');
+            formData.append('tags', '测试,自动化');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/documents/upload`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    log('✅ 文件上传成功: ' + data.result.title, 'success');
+                    log('📄 文件ID: ' + data.result.id, 'info');
+                } else {
+                    log('❌ 文件上传失败: ' + data.message, 'error');
+                }
+            } catch (error) {
+                log('❌ 文件上传请求失败: ' + error.message, 'error');
+            }
+        }
+
+        // 页面加载时清空结果
+        document.addEventListener('DOMContentLoaded', function() {
+            log('🚀 测试页面加载完成', 'info');
+        });
+    </script>
+</body>
+</html>

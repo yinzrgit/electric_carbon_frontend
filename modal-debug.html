@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模态框诊断测试</title>
+    <link href="css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="row">
+            <div class="col-md-6">
+                <h3>模态框诊断测试</h3>
+                <div class="d-grid gap-2">
+                    <!-- 纯Bootstrap测试 -->
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#testModal1">
+                        测试模态框1 (纯Bootstrap)
+                    </button>
+                    
+                    <!-- JavaScript测试 -->
+                    <button type="button" class="btn btn-success" onclick="showModal2()">
+                        测试模态框2 (JavaScript)
+                    </button>
+                    
+                    <!-- 强制显示测试 -->
+                    <button type="button" class="btn btn-warning" onclick="forceShowModal()">
+                        强制显示模态框
+                    </button>
+                    
+                    <!-- 检查状态 -->
+                    <button type="button" class="btn btn-info" onclick="checkStatus()">
+                        检查页面状态
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">诊断信息</div>
+                    <div class="card-body">
+                        <div id="diagnostics" style="height: 300px; overflow-y: scroll; font-family: monospace; font-size: 12px; background: #f8f9fa; padding: 10px;">
+                            等待测试...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 测试模态框1 -->
+    <div class="modal fade" id="testModal1" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">测试模态框1</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>这是纯Bootstrap data属性触发的模态框</p>
+                    <p>如果你能看到这个，说明Bootstrap基本功能正常</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 测试模态框2 -->
+    <div class="modal fade" id="testModal2" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">测试模态框2</h5>
+                    <button type="button" class="btn-close" onclick="hideModal2()"></button>
+                </div>
+                <div class="modal-body">
+                    <p>这是JavaScript触发的模态框</p>
+                    <p>如果你能看到这个，说明JavaScript调用正常</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="hideModal2()">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script>
+        function log(message) {
+            const diagnostics = document.getElementById('diagnostics');
+            const timestamp = new Date().toLocaleTimeString();
+            diagnostics.innerHTML += `[${timestamp}] ${message}\n`;
+            diagnostics.scrollTop = diagnostics.scrollHeight;
+            console.log(message);
+        }
+
+        function checkStatus() {
+            log('=== 页面状态检查 ===');
+            log('Bootstrap加载状态: ' + (typeof bootstrap !== 'undefined' ? '✅ 已加载' : '❌ 未加载'));
+            if (typeof bootstrap !== 'undefined') {
+                log('Bootstrap.Modal: ' + (bootstrap.Modal ? '✅ 可用' : '❌ 不可用'));
+            }
+            
+            log('document.readyState: ' + document.readyState);
+            log('页面URL: ' + window.location.href);
+            
+            // 检查是否有其他模态框
+            const modals = document.querySelectorAll('.modal');
+            log('页面中模态框数量: ' + modals.length);
+            
+            // 检查是否有阻止事件的元素
+            const backdrops = document.querySelectorAll('.modal-backdrop');
+            log('模态框背景数量: ' + backdrops.length);
+            
+            // 检查body类
+            log('body classes: ' + document.body.className);
+            
+            // 检查是否有overflow hidden
+            const bodyStyle = window.getComputedStyle(document.body);
+            log('body overflow: ' + bodyStyle.overflow);
+        }
+
+        function showModal2() {
+            log('尝试显示模态框2...');
+            try {
+                if (typeof bootstrap === 'undefined') {
+                    log('❌ Bootstrap未加载');
+                    return;
+                }
+                
+                const modalElement = document.getElementById('testModal2');
+                if (!modalElement) {
+                    log('❌ 找不到模态框元素');
+                    return;
+                }
+                
+                const modal = new bootstrap.Modal(modalElement);
+                modal.show();
+                log('✅ 模态框2显示成功');
+            } catch (error) {
+                log('❌ 显示模态框2失败: ' + error.message);
+                log('错误详情: ' + error.stack);
+            }
+        }
+
+        function hideModal2() {
+            log('尝试隐藏模态框2...');
+            try {
+                const modalElement = document.getElementById('testModal2');
+                const modal = bootstrap.Modal.getInstance(modalElement);
+                if (modal) {
+                    modal.hide();
+                    log('✅ 模态框2隐藏成功');
+                } else {
+                    log('⚠️ 找不到模态框实例');
+                }
+            } catch (error) {
+                log('❌ 隐藏模态框2失败: ' + error.message);
+            }
+        }
+
+        function forceShowModal() {
+            log('强制显示模态框（不使用Bootstrap）...');
+            const modalElement = document.getElementById('testModal2');
+            modalElement.style.display = 'block';
+            modalElement.classList.add('show');
+            modalElement.setAttribute('aria-hidden', 'false');
+            
+            // 添加背景
+            const backdrop = document.createElement('div');
+            backdrop.className = 'modal-backdrop fade show';
+            backdrop.id = 'forceBackdrop';
+            backdrop.onclick = function() {
+                forceHideModal();
+            };
+            document.body.appendChild(backdrop);
+            document.body.classList.add('modal-open');
+            
+            log('✅ 强制显示完成');
+        }
+
+        function forceHideModal() {
+            log('强制隐藏模态框...');
+            const modalElement = document.getElementById('testModal2');
+            modalElement.style.display = 'none';
+            modalElement.classList.remove('show');
+            modalElement.setAttribute('aria-hidden', 'true');
+            
+            const backdrop = document.getElementById('forceBackdrop');
+            if (backdrop) {
+                backdrop.remove();
+            }
+            document.body.classList.remove('modal-open');
+            
+            log('✅ 强制隐藏完成');
+        }
+
+        // 页面加载检查
+        document.addEventListener('DOMContentLoaded', function() {
+            log('✅ DOM加载完成');
+            setTimeout(checkStatus, 100);
+        });
+
+        window.addEventListener('load', function() {
+            log('✅ 页面完全加载');
+        });
+
+        // 捕获所有错误
+        window.addEventListener('error', function(e) {
+            log('❌ JavaScript错误: ' + e.message);
+            log('错误位置: ' + e.filename + ':' + e.lineno);
+        });
+
+        // 监听模态框事件
+        document.addEventListener('show.bs.modal', function(e) {
+            log('🔔 模态框开始显示: ' + e.target.id);
+        });
+
+        document.addEventListener('shown.bs.modal', function(e) {
+            log('🔔 模态框显示完成: ' + e.target.id);
+        });
+
+        document.addEventListener('hide.bs.modal', function(e) {
+            log('🔔 模态框开始隐藏: ' + e.target.id);
+        });
+
+        document.addEventListener('hidden.bs.modal', function(e) {
+            log('🔔 模态框隐藏完成: ' + e.target.id);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电碳系统状态检查</title>
+    <link href="css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container mt-4">
+        <h1 class="text-center mb-4">
+            <i class="fas fa-diagnoses me-2"></i>电碳系统状态检查
+        </h1>
+        
+        <div class="row">
+            <div class="col-md-8 mx-auto">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-heartbeat me-2"></i>系统健康检查</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="checkResults">
+                            <p class="text-muted">点击下方按钮开始检查...</p>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-primary" onclick="runFullCheck()">
+                                <i class="fas fa-play me-2"></i>开始完整检查
+                            </button>
+                            <button class="btn btn-outline-secondary" onclick="checkBasic()">
+                                <i class="fas fa-server me-2"></i>仅检查服务器连接
+                            </button>
+                            <button class="btn btn-outline-info" onclick="checkAPI()">
+                                <i class="fas fa-code me-2"></i>检查API接口
+                            </button>
+                            <button class="btn btn-outline-success" onclick="checkData()">
+                                <i class="fas fa-database me-2"></i>检查数据加载
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h5><i class="fas fa-link me-2"></i>快速访问</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <a href="test.html" class="btn btn-info">
+                                <i class="fas fa-flask me-2"></i>访问测试页面
+                            </a>
+                            <a href="simple.html" class="btn btn-warning">
+                                <i class="fas fa-file me-2"></i>访问简化页面
+                            </a>
+                            <a href="documents.html" class="btn btn-success">
+                                <i class="fas fa-database me-2"></i>访问完整知识库
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API_BASE = 'http://localhost:5000';
+        
+        function addResult(message, type = 'info', icon = 'info-circle') {
+            const container = document.getElementById('checkResults');
+            const time = new Date().toLocaleTimeString();
+            const colorClass = {
+                'success': 'text-success',
+                'error': 'text-danger', 
+                'warning': 'text-warning',
+                'info': 'text-info'
+            }[type];
+            
+            container.innerHTML += `
+                <div class="d-flex align-items-center mb-2">
+                    <i class="fas fa-${icon} ${colorClass} me-2"></i>
+                    <span class="${colorClass}">[${time}] ${message}</span>
+                </div>
+            `;
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        function clearResults() {
+            document.getElementById('checkResults').innerHTML = '';
+        }
+        
+        async function checkBasic() {
+            clearResults();
+            addResult('开始基础连接检查...', 'info', 'play');
+            
+            try {
+                const response = await fetch(`${API_BASE}/`);
+                if (response.ok) {
+                    const data = await response.json();
+                    addResult(`✅ 服务器连接正常: ${data.message}`, 'success', 'check-circle');
+                    addResult(`📊 服务器状态: ${response.status}`, 'info', 'server');
+                    return true;
+                } else {
+                    addResult(`❌ 服务器响应异常: ${response.status}`, 'error', 'exclamation-triangle');
+                    return false;
+                }
+            } catch (error) {
+                addResult(`❌ 服务器连接失败: ${error.message}`, 'error', 'times-circle');
+                return false;
+            }
+        }
+        
+        async function checkAPI() {
+            addResult('检查API接口...', 'info', 'code');
+            
+            try {
+                // 测试登录API
+                const loginResponse = await fetch(`${API_BASE}/api/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: 'admin',
+                        password: 'admin123'
+                    })
+                });
+                
+                if (loginResponse.ok) {
+                    const loginData = await loginResponse.json();
+                    if (loginData.success) {
+                        addResult('✅ 登录API正常', 'success', 'key');
+                        
+                        // 测试需要认证的API
+                        const token = loginData.token;
+                        const statsResponse = await fetch(`${API_BASE}/api/documents/stats`, {
+                            headers: { 'Authorization': `Bearer ${token}` }
+                        });
+                        
+                        if (statsResponse.ok) {
+                            const statsData = await statsResponse.json();
+                            addResult('✅ 认证API正常', 'success', 'shield-alt');
+                            addResult(`📈 统计数据: 文档${statsData.result.total_documents}个, 分类${statsData.result.total_categories}个`, 'info', 'chart-bar');
+                            return { success: true, token: token };
+                        } else {
+                            addResult('❌ 认证API失败', 'error', 'lock');
+                            return { success: false };
+                        }
+                    } else {
+                        addResult('❌ 登录失败', 'error', 'user-times');
+                        return { success: false };
+                    }
+                } else {
+                    addResult('❌ 登录API不可访问', 'error', 'ban');
+                    return { success: false };
+                }
+            } catch (error) {
+                addResult(`❌ API检查失败: ${error.message}`, 'error', 'bug');
+                return { success: false };
+            }
+        }
+        
+        async function checkData() {
+            addResult('检查数据加载...', 'info', 'database');
+            
+            const apiResult = await checkAPI();
+            if (!apiResult.success) {
+                return;
+            }
+            
+            try {
+                const token = apiResult.token;
+                
+                // 检查分类数据
+                const categoriesResponse = await fetch(`${API_BASE}/api/documents/categories`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (categoriesResponse.ok) {
+                    const categoriesData = await categoriesResponse.json();
+                    addResult(`✅ 分类数据正常 (${categoriesData.result.length}个分类)`, 'success', 'folder');
+                } else {
+                    addResult('❌ 分类数据加载失败', 'error', 'folder-open');
+                }
+                
+                // 检查文档数据
+                const documentsResponse = await fetch(`${API_BASE}/api/documents?page=1&per_page=5`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (documentsResponse.ok) {
+                    const documentsData = await documentsResponse.json();
+                    addResult(`✅ 文档数据正常 (${documentsData.result.documents.length}个文档)`, 'success', 'file-alt');
+                } else {
+                    addResult('❌ 文档数据加载失败', 'error', 'file-times');
+                }
+                
+            } catch (error) {
+                addResult(`❌ 数据检查失败: ${error.message}`, 'error', 'exclamation-circle');
+            }
+        }
+        
+        async function runFullCheck() {
+            clearResults();
+            addResult('🚀 开始完整系统检查...', 'info', 'rocket');
+            
+            // 基础连接检查
+            const basicOk = await checkBasic();
+            if (!basicOk) {
+                addResult('❌ 基础检查失败，终止后续检查', 'error', 'stop-circle');
+                return;
+            }
+            
+            // API检查
+            await new Promise(resolve => setTimeout(resolve, 500));
+            const apiResult = await checkAPI();
+            if (!apiResult.success) {
+                addResult('❌ API检查失败，终止后续检查', 'error', 'stop-circle');
+                return;
+            }
+            
+            // 数据检查
+            await new Promise(resolve => setTimeout(resolve, 500));
+            await checkData();
+            
+            addResult('🎉 完整检查完成！', 'success', 'trophy');
+        }
+        
+        // 页面加载时自动运行基础检查
+        document.addEventListener('DOMContentLoaded', function() {
+            addResult('页面加载完成', 'success', 'check');
+            setTimeout(checkBasic, 1000);
+        });
+    </script>
+</body>
+</html>
